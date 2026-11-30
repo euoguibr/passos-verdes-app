@@ -303,7 +303,7 @@ input,select,textarea{background:var(--surface);border:1px solid var(--line);bor
         <div class="lbl">Saldo no Banco Inter</div>
         <div class="big num" id="bankEst">R$ —</div>
         <div class="sub" id="bankSub">Informe o saldo atual da conta para começar.</div>
-        <div class="row"><button class="btn sm" id="btnSaldo">Atualizar saldo do Inter</button><button class="btn sm primary" id="btnSaldoApi" hidden>Puxar saldo do Inter</button></div>
+        <div class="row"><button class="btn sm" id="btnSaldo">Atualizar saldo do Inter</button></div>
       </div>
       <div class="panel">
         <div class="eyebrow" id="splitTitle">Fechamento do mês</div>
@@ -943,12 +943,10 @@ async function interCall(acao,extra={}){
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok)throw new Error(j.erro||"Não deu para falar com o Inter.");return j;
 }
-function interStatus(){interCall("status").then(j=>{S.inter=j;$("btnSaldoApi").hidden=!j.configurado;$("btnExtrato").hidden=!j.configurado;render()}).catch(()=>{S.inter={configurado:false}})}
+function interStatus(){interCall("status").then(j=>{S.inter=j;$("btnExtrato").hidden=!j.configurado;render()}).catch(()=>{S.inter={configurado:false}})}
 const waMsg=(tel,txt)=>{const n=String(tel||"").replace(/\D/g,"");if(n.length<10)return null;return `https://wa.me/${n.length<=11?"55"+n:n}?text=${encodeURIComponent(txt)}`};
 function copiar(txt,btn){navigator.clipboard.writeText(txt).then(()=>{if(btn){btn.textContent="Copiado ✓";setTimeout(()=>btn.textContent="Copiar",1800)}}).catch(()=>toast("Não deu para copiar. Selecione o texto e copie."))}
 
-async function puxarSaldo(btn){btn.disabled=true;const o=btn.textContent;btn.textContent="Buscando…";
-  try{const r=await interCall("saldo");saldoModal(r.saldo)}catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent=o}}
 
 function extratoModal(ini0,fim0){
   const fim=fim0||todayISO(),ini=ini0||fim.slice(0,8)+"01";
@@ -1329,7 +1327,6 @@ $("btnNovoEv").onclick=()=>eventoModal(null);
 $("btnGasto").onclick=()=>itemModal({tipo:"saida",frente:S.lf!=="todos"?S.lf:"geral"});
 $("btnEntrada").onclick=()=>itemModal({tipo:"entrada",frente:S.lf!=="todos"&&S.lf!=="retirada"?S.lf:"geral"});
 $("btnSaldo").onclick=()=>saldoModal();
-$("btnSaldoApi").onclick=e=>puxarSaldo(e.currentTarget);
 $("btnExtrato").onclick=()=>extratoModal();
 $("btnResumo").onclick=resumoModal;
 $("btnFiscal").onclick=()=>{const F=fisc();const v=x=>String(x).replace(".",",");
