@@ -2436,12 +2436,12 @@ async function avisoSocial(body){
 }
 
 /* ---------- Novidades da versão ---------- */
-const VERSAO='2026-11-jogos-mural';
+const VERSAO='2026-12-ranking-fem-masc';
 async function anunciarVersao(){ // a primeira pessoa da equipe que abrir a versão nova dispara o aviso pra galera, uma vez só
   if(!S.admin||!auth.currentUser||anunciarVersao.feito)return;anunciarVersao.feito=true;
   try{const r=await getDoc(doc(fs,'projeto','versao'));if(r.exists()&&r.data().avisada===VERSAO)return;
     await setDoc(doc(fs,'projeto','versao'),{avisada:VERSAO,em:Date.now(),por:S.uid});
-    await notificar({tipo:'geral',titulo:'🎮 Tem novidade no app Passos Verdes!',texto:'Mural pra postar seu treino e seguir a galera, jogo novo Mandala PV, Corre, Verde! de cara nova e duelos entre amigos. Vem ver!',url:'/#mural'});
+    await notificar({tipo:'geral',titulo:'🏆 Ranking da semana agora é feminino e masculino',texto:'Mulheres disputam entre elas e homens entre eles, cada um com o seu pódio de folhas. Abre o app e escolhe sua categoria!',url:'/#desafios'});
   }catch(e){console.warn('anúncio da versão',e)}
 }
 function novidades(){
@@ -2451,8 +2451,8 @@ function novidades(){
   if(el&&!el.hidden)return;
   if(!el){el=document.createElement('div');el.id='novsheet';el.className='overlay stsheet novsheet';el.setAttribute('role','dialog');el.setAttribute('aria-label','Novidades do app');document.body.appendChild(el)}
   el.innerHTML=`<div class="in"><p class="eyebrow" style="margin:0">Atualização do app</p><h2 class="h-display" style="font-size:44px;margin:0">Tem novidade!</h2>
-  <div class="card nov">${[['📸','Mural','Poste foto, km e tempo do seu treino. Curta e siga a galera.'],['🌀','Mandala PV','Jogo de memória novo: grave a sequência das medalhas e repita.'],['🎨','Jogo de cara nova','O Corre, Verde! ganhou gráfico novo, com luz, sombras e uma Magé mais bonita.'],['⚡','Duelos','Desafie um amigo na Prova PV ou na Mandala e veja quem vence.'],['🔔','Avisos','Ative as notificações pra saber quando alguém te seguir ou te desafiar.']].map(([i,t,d])=>`<div class="novi"><span>${i}</span><div><b>${t}</b><p class="small muted" style="margin:0">${d}</p></div></div>`).join('')}</div>
-  <div class="row"><button class="btn primary" data-action="nov-ok" data-v="mural">Abrir o Mural</button><button class="btn" data-action="nov-ok" data-v="galera">Ver os jogos</button></div></div>`;
+  <div class="card nov">${[['🏆','Ranking separado','No desafio da semana, mulheres disputam entre elas e homens entre eles.'],['🍃','Dois pódios','Cada categoria tem o seu 1º, 2º e 3º lugar, com folhas pra trocar por prêmios.'],['👤','Sua categoria','Escolha feminino ou masculino no app. Dá pra trocar depois no seu perfil.']].map(([i,t,d])=>`<div class="novi"><span>${i}</span><div><b>${t}</b><p class="small muted" style="margin:0">${d}</p></div></div>`).join('')}</div>
+  <div class="row"><button class="btn primary" data-action="nov-ok" data-v="desafios">Ver o ranking</button><button class="btn" data-action="nov-ok" data-v="inicio">Depois</button></div></div>`;
   el.hidden=false;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="nov-ok"]');if(!b)return;e.stopImmediatePropagation();lsSet('pv-novid',VERSAO);const el=$('#novsheet');if(el){el.hidden=true}go(b.dataset.v)},true);

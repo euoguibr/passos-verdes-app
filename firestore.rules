@@ -8,6 +8,8 @@ service cloud.firestore {
       return logado() && request.auth.token.email != null &&
         exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
     }
+    function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function velho() { return resource.data.criado < request.time.toMillis() - 90 * 86400000; }
 
     function placarValido(uid) {
       return request.resource.data.uid == uid
@@ -17,15 +19,25 @@ service cloud.firestore {
     }
 
     // Conteúdo publicado pela equipe: todo mundo vê, só organizador mexe.
-    match /eventos/{id}   { allow read: if true; allow write: if organizador(); }
+    match /eventos/{id}     { allow read: if true; allow write: if organizador(); }
+    match /desafios/{id}    { allow read: if true; allow write: if organizador(); }
+    match /enquetes/{id}    { allow read: if true; allow write: if organizador(); }
+    match /quiz/{id}        { allow read: if true; allow write: if organizador(); }
+    match /projeto/{id}     { allow read: if true; allow write: if organizador(); }
+    match /produtos/{id}    { allow read: if true; allow write: if organizador(); }
+    match /banners/{id}     { allow read: if true; allow write: if organizador(); }
+    match /depoimentos/{id} { allow read: if true; allow write: if organizador(); }
+    match /premios/{id}     { allow read: if true; allow write: if organizador(); }
+    match /parceiros/{id}   { allow read: if logado(); allow write: if organizador(); }
+
     // Notícias: a equipe publica; quem está logado pode curtir e comentar.
     match /noticias/{id} {
       allow read: if true;
       allow write: if organizador();
       allow update: if logado() && (
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['curtidas'])
+        (mudou().hasOnly(['curtidas'])
           && request.resource.data.get('curtidas', {}).diff(resource.data.get('curtidas', {})).affectedKeys().hasOnly([request.auth.uid]))
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nComentarios'])
+        || (mudou().hasOnly(['nComentarios'])
           && (request.resource.data.nComentarios == resource.data.get('nComentarios', 0) + 1
               || request.resource.data.nComentarios == resource.data.get('nComentarios', 0) - 1))
       );
@@ -38,25 +50,36 @@ service cloud.firestore {
         allow delete: if organizador() || eu(resource.data.uid);
       }
     }
-    match /desafios/{id}  { allow read: if true; allow write: if organizador(); }
-    match /enquetes/{id}  { allow read: if true; allow write: if organizador(); }
-    match /quiz/{id}      { allow read: if true; allow write: if organizador(); }
-    match /projeto/{id}   { allow read: if true; allow write: if organizador(); }
-    match /produtos/{id}  { allow read: if true; allow write: if organizador(); }
-    match /banners/{id}   { allow read: if true; allow write: if organizador(); }
-    match /depoimentos/{id} { allow read: if true; allow write: if organizador(); }
 
-    // Clube de vantagens: só quem está logado vê os parceiros.
-    match /parceiros/{id} { allow read: if logado(); allow write: if organizador(); }
+    // Curtidas e contagem de comentários das notícias.
+    match /reacoes/{id} {
+      function antes() { return resource == null ? {} : resource.data; }
+      function mudouR() { return request.resource.data.diff(antes()).affectedKeys(); }
+      allow read: if true;
+      allow create, update: if logado() && (
+        (mudouR().hasOnly(['curtidas'])
+          && request.resource.data.get('curtidas', {}).diff(antes().get('curtidas', {})).affectedKeys().hasOnly([request.auth.uid]))
+        || (mudouR().hasOnly(['nComentarios'])
+          && (request.resource.data.nComentarios == antes().get('nComentarios', 0) + 1
+              || request.resource.data.nComentarios == antes().get('nComentarios', 0) - 1))
+      );
+    }
 
-    // Cada corredor: quem está logado vê todos (presença, enquetes), mas só altera o próprio.
+    // Cada corredor: quem está logado vê todos, mas só altera o próprio.
     match /membros/{uid} {
       allow read: if logado();
       allow create, update: if eu(uid) && request.resource.data.size() < 30;
-      // a equipe pode definir só a categoria (F/M) do ranking da semana de quem já está no app
+      // a equipe pode definir só a categoria (F/M) do ranking da semana
       allow update: if organizador()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sexo'])
+        && mudou().hasOnly(['sexo'])
         && request.resource.data.sexo in ['F', 'M'];
+      allow delete: if eu(uid);
+    }
+
+    // Fotos de perfil.
+    match /avatares/{uid} {
+      allow read: if logado();
+      allow create, update: if eu(uid) && request.resource.data.keys().hasOnly(['foto','atualizado']);
       allow delete: if eu(uid);
     }
 
@@ -79,15 +102,29 @@ service cloud.firestore {
       allow delete: if organizador() || eu(resource.data.uid);
     }
 
+    // Folhas: só a equipe dá (km, meta, check-in, ajuste, troca); cada um vê as suas.
+    match /folhas/{id} {
+      allow read: if organizador() || eu(resource.data.uid);
+      allow write: if organizador();
+    }
+
+    // Trocas de folhas por prêmios.
+    match /resgates/{id} {
+      allow read: if organizador() || eu(resource.data.uid);
+      allow create: if eu(request.resource.data.uid) && request.resource.data.status == 'pendente'
+        && request.resource.data.keys().hasOnly(['uid','nome','premioId','premio','folhas','status','criado']);
+      allow update, delete: if organizador();
+    }
+
     // Pedidos da loja: o corredor cria o próprio; só a organização vê a lista e atualiza.
     match /pedidos/{id} {
       allow create: if eu(request.resource.data.uid) && request.resource.data.status == 'novo'
-        && request.resource.data.keys().hasOnly(['uid','nome','produtoId','produto','tamanho','cor','qtd','total','status','criado','canal','pix']);
+        && request.resource.data.keys().hasOnly(['uid','nome','whats','produtoId','produto','tamanho','cor','qtd','total','status','criado','canal','pix']);
       allow read: if organizador() || eu(resource.data.uid);
       allow update, delete: if organizador();
     }
 
-    // Celulares que ativaram os avisos: cada um registra o próprio; só o servidor lê a lista.
+    // Celulares que ativaram os avisos.
     match /dispositivos/{token} {
       allow create, update: if eu(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid','criado','atualizado','plataforma']);
@@ -95,53 +132,87 @@ service cloud.firestore {
       allow read: if organizador();
     }
 
-    // Lista de organizadores: só se gerencia pelo console do Firebase.
-    // Jogo Corre, Verde!: ranking por semana; cada um grava só o próprio recorde, e só se for maior.
+    // Avisos gerais (gravados pelo servidor) e notificações de cada um.
+    match /avisos/{id} { allow read: if logado(); allow write: if organizador(); }
+    match /notificacoes/{id} {
+      allow read, delete: if eu(resource.data.para);
+      allow write: if organizador();
+    }
+
+    // Mural: cada um posta e apaga o seu; todo mundo curte; posts com mais de 90 dias podem ser limpos.
+    match /mural/{id} {
+      allow read: if logado();
+      allow create: if eu(request.resource.data.uid);
+      allow update: if eu(resource.data.uid)
+        || (logado() && mudou().hasOnly(['curtidas'])
+            && request.resource.data.get('curtidas', {}).diff(resource.data.get('curtidas', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if organizador() || eu(resource.data.uid) || (logado() && velho());
+    }
+    match /muralfotos/{id} {
+      allow read: if logado();
+      allow create: if eu(request.resource.data.uid) && request.resource.data.keys().hasOnly(['uid','foto','criado']);
+      allow delete: if organizador() || eu(resource.data.uid) || (logado() && velho());
+    }
+
+    // Seguir: cada um cria e desfaz quem segue.
+    match /seguidores/{id} {
+      allow read: if logado();
+      allow create: if eu(request.resource.data.de) && request.resource.data.keys().hasOnly(['de','para','criado']);
+      allow delete: if eu(resource.data.de);
+    }
+
+    // Duelos: quem desafia cria; os dois veem; quem foi desafiado responde.
+    match /duelos/{id} {
+      allow read: if logado() && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+      allow create: if eu(request.resource.data.de) && request.resource.data.status == 'aberto';
+      allow update: if logado() && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+      allow delete: if organizador() || eu(resource.data.de);
+    }
+
+    // Jogos: ranking por semana; cada um grava só o próprio recorde.
     match /jogo/{semana}/placar/{uid} {
       allow read: if logado();
       allow create: if eu(uid) && placarValido(uid);
       allow update: if eu(uid) && placarValido(uid) && request.resource.data.pontos > resource.data.pontos;
       allow delete: if eu(uid);
     }
-
-    // Campeões do jogo: gravados pelo servidor toda segunda.
-    // Fotos de perfil, separadas do cadastro para o app ficar leve.
-    match /avatares/{uid} {
+    match /jogorio/{semana}/placar/{uid} {
       allow read: if logado();
-      allow create, update: if eu(uid) && request.resource.data.keys().hasOnly(['foto','atualizado']);
+      allow create: if eu(uid) && placarValido(uid);
+      allow update: if eu(uid) && placarValido(uid) && request.resource.data.pontos > resource.data.pontos;
       allow delete: if eu(uid);
     }
-
-    // Curtidas e contagem de comentários das notícias, separadas da notícia (que tem foto).
-    match /reacoes/{id} {
-      function antes() { return resource == null ? {} : resource.data; }
-      function mudou() { return request.resource.data.diff(antes()).affectedKeys(); }
-      allow read: if true;
-      allow create, update: if logado() && (
-        (mudou().hasOnly(['curtidas'])
-          && request.resource.data.get('curtidas', {}).diff(antes().get('curtidas', {})).affectedKeys().hasOnly([request.auth.uid]))
-        || (mudou().hasOnly(['nComentarios'])
-          && (request.resource.data.nComentarios == antes().get('nComentarios', 0) + 1
-              || request.resource.data.nComentarios == antes().get('nComentarios', 0) - 1))
-      );
+    match /mandala/{semana}/placar/{uid} {
+      allow read: if logado();
+      allow create, update: if eu(uid) && request.resource.data.uid == uid
+        && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 100000;
+      allow delete: if eu(uid);
     }
-
+    match /prova/{semana}/placar/{uid} {
+      allow read: if logado();
+      allow create, update: if eu(uid) && request.resource.data.uid == uid && request.resource.data.size() < 15;
+      allow delete: if eu(uid);
+    }
     match /campeoes/{semana} { allow read: if logado(); allow write: if false; }
 
-    // Problemas reportados pelos testadores: cada um envia o seu; só a organização lê.
+    // Problemas reportados e denúncias do mural: cada um envia; só a organização lê.
     match /reportes/{id} {
       allow create: if eu(request.resource.data.uid)
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 2000
         && request.resource.data.keys().hasOnly(['uid','nome','texto','foto','status','app','criado']);
       allow read, update, delete: if organizador();
     }
-    // Gestão financeira (caixa, mensalidades, eventos): só a organização vê e mexe.
-    match /caixa_alunos/{id}      { allow read, write: if organizador(); }
-    match /caixa_pagamentos/{id}  { allow read, write: if organizador(); }
-    match /caixa_lancamentos/{id} { allow read, write: if organizador(); }
-    match /caixa_eventos/{id}     { allow read, write: if organizador(); }
-    match /caixa_config/{id}      { allow read, write: if organizador(); }
 
+    // Gestão financeira (caixa, mensalidades, eventos, boletos): só a organização.
+    match /caixa_alunos/{id}       { allow read, write: if organizador(); }
+    match /caixa_pagamentos/{id}   { allow read, write: if organizador(); }
+    match /caixa_lancamentos/{id}  { allow read, write: if organizador(); }
+    match /caixa_eventos/{id}      { allow read, write: if organizador(); }
+    match /caixa_config/{id}       { allow read, write: if organizador(); }
+    match /caixa_cobrancas/{id}    { allow read, write: if organizador(); }
+    match /caixa_avisos_inter/{id} { allow read, write: if organizador(); }
+
+    // Lista de organizadores: só se gerencia pelo console do Firebase.
     match /admins/{email} {
       allow read: if logado() && request.auth.token.email.lower() == email;
       allow write: if false;
