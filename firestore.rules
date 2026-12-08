@@ -53,6 +53,10 @@ service cloud.firestore {
     match /membros/{uid} {
       allow read: if logado();
       allow create, update: if eu(uid) && request.resource.data.size() < 30;
+      // a equipe pode definir só a categoria (F/M) do ranking da semana de quem já está no app
+      allow update: if organizador()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sexo'])
+        && request.resource.data.sexo in ['F', 'M'];
       allow delete: if eu(uid);
     }
 

@@ -153,11 +153,14 @@ async function pagarPodios(a, ctx, membros, toks, hoje) {
   const cfg = (await db.doc('projeto/folhas').get()).data() || {};
   const arr = (v, d) => Array.isArray(v) && v.length === 3 ? v.map(x => Math.max(0, Math.round(Number(x) || 0))) : d;
   const podio = arr(cfg.podio, PADRAO_F.podio), jogo = arr(cfg.jogo, PADRAO_F.jogo);
-  const nomes = {}; membros.forEach(m => { const d = m.data() || {}; nomes[m.id] = d.apelido || (d.nome || '').split(' ')[0] || 'Corredor(a)'; });
+  const nomes = {}, sexos = {}; membros.forEach(m => { const d = m.data() || {}; nomes[m.id] = d.apelido || (d.nome || '').split(' ')[0] || 'Corredor(a)'; sexos[m.id] = d.sexo; });
   // desafio da semana: soma dos km aprovados
   const by = {};
   (await db.collection('lancamentos').where('desafio', '==', did).get()).forEach(d => { const l = d.data(); if (l.status === 'aprovado') by[l.uid] = (by[l.uid] || 0) + (Number(l.km) || 0); });
-  const rk = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 3);
+  // ranking separado: mulheres entre elas, homens entre eles (quem não escolheu categoria não entra no pódio)
+  const ordem = Object.entries(by).sort((x, y) => y[1] - x[1]);
+  const rkF = ordem.filter(([uid]) => sexos[uid] === 'F').slice(0, 3);
+  const rkM = ordem.filter(([uid]) => sexos[uid] === 'M').slice(0, 3);
   const jg = (await db.collection('jogo').doc(semana).collection('placar').orderBy('pontos', 'desc').limit(3).get()).docs.map(d => [d.id, d.data().pontos || 0]);
   const pagar = async (lista, valores, prefixo, motivo, onde) => {
     const txt = [];
@@ -172,7 +175,8 @@ async function pagarPodios(a, ctx, membros, toks, hoje) {
     }
     return txt.length ? `${onde}: ${txt.join(', ')}` : `${onde}: ninguém pontuou`;
   };
-  out.push(await pagar(rk, podio, 'podio', 'no desafio da semana', 'Pódio do desafio'));
+  out.push(await pagar(rkF, podio, 'podio', 'no desafio da semana (feminino)', 'Pódio feminino do desafio'));
+  out.push(await pagar(rkM, podio, 'podio', 'no desafio da semana (masculino)', 'Pódio masculino do desafio'));
   out.push(await pagar(jg, jogo, 'jogo', 'no jogo da semana', 'Pódio do jogo'));
   if (ctx.modo !== 'cron') out.push('(teste: nenhuma folha foi paga)');
   return out;

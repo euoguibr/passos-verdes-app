@@ -607,6 +607,13 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14px
 .admtabs::-webkit-scrollbar{display:none}
 .admtabs button{flex:none;appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;font-size:14px;border-radius:999px;padding:7px 14px;min-height:40px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
 .admtabs button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.rktabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.rktabs button{appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700;font-size:13px;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.rktabs button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.sxpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sxpick label{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--line);border-radius:14px;padding:12px;font-weight:700;cursor:pointer;background:var(--surface)}
+.sxpick input{accent-color:var(--green)}
+.sxpick label:has(input:checked){border-color:var(--green);background:var(--green-soft);color:var(--green)}
 .admb{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--danger);color:#fff;font-size:12px;font-weight:800}
 .g3hud{position:absolute;inset:0;pointer-events:none;z-index:2;font-family:var(--body)}
 .g3c{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.5);color:#fff;border-radius:14px;padding:6px 12px 7px;display:flex;flex-direction:column;line-height:1.15;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -814,6 +821,9 @@ function saud(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa ta
 function me(){return S.me||BLANK()}
 function aprovados(did){return S.lancamentos.filter(l=>l.desafio===did&&l.status==='aprovado')}
 function sumKm(did){let t=0;for(const l of aprovados(did))t+=Number(l.km)||0;return Math.round(t*10)/10}
+const SEXOS=[['F','Feminino'],['M','Masculino']];
+function sexoDe(uid){const s=(uid===S.uid?me():(S.membros[uid]||{})).sexo;return s==='F'||s==='M'?s:''}
+function sxPick(name,val){return `<div class="sxpick" role="radiogroup">${SEXOS.map(([k,t])=>`<label><input type="radio" name="${name}" value="${k}" ${val===k?'checked':''}> ${t}</label>`).join('')}</div>`}
 function nomeL(l){return nome(l.uid)!=='Corredor(a)'?nome(l.uid):(l.nome||'Corredor(a)')}
 
 let toastT;
@@ -853,7 +863,7 @@ function render(){
   let h='';
   if(view==='folhas')h=vFolhas();else if(view==='pessoa')h=vPessoa();else if(view==='privacidade')h=vPrivacidade();else if(view==='perfil')h=vPerfil();else if(view==='config')h=vConfig();else if(view==='clube')h=vClube();else if(view==='agenda')h=vAgenda();else if(view==='loja')h=vLoja();else if(view==='desafios')h=vDesafios();else if(view==='galera')h=vGalera();else if(view==='mural')h=vMural();else if(view==='notif')h=vNotif();else if(view==='conexoes')h=vConexoes();else if(view==='admin')h=vAdmin();else h=vInicio();
   root.innerHTML=h;
-  const ob=onbHtml();const oe=$('#onb');if(ob){oe.innerHTML=ob;oe.hidden=false}else{oe.hidden=true;oe.innerHTML=''}
+  const ob=onbHtml();const oe=$('#onb');if(ob){if(oe._h!==ob){oe.innerHTML=ob;oe._h=ob}oe.hidden=false}else{oe.hidden=true;oe.innerHTML='';oe._h=''}
   renderCard();drawMini();
   for(const[id,v]of Object.entries(saved)){const el=document.getElementById(id);if(el)el.value=v}
   if(fid){const el=document.getElementById(fid);if(el)el.focus({preventScroll:true})}
@@ -889,7 +899,7 @@ function vInicio(){
   if(S.uid){const c=cfgF();const sd=semanaD(0);const km=kmSemana(S.uid,sd.id);const meta=c.metaSemanal;const pct=meta?Math.min(100,km/meta*100):0;
     h+=`<section class="section"><div class="sec-head"><h2 class="sec">Desafio da semana</h2><button class="linkbtn" data-go="desafios">Ver ranking</button></div>
     <div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="bignum">${kmf(km)} km</span>${meta?`<span class="muted small num">sua meta: ${kmf(meta)} km</span>`:''}</div>
-    ${meta?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}<span class="small muted">${fmtShort(sd.inicio)} a ${fmtShort(sd.fim)} · pódio vale ${c.podio[0]}, ${c.podio[1]} e ${c.podio[2]} folhas</span><button class="btn" data-go="desafios">Lançar minha corrida</button></div></section>`}
+    ${meta?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}<span class="small muted">${fmtShort(sd.inicio)} a ${fmtShort(sd.fim)} · pódio feminino e masculino: ${c.podio[0]}, ${c.podio[1]} e ${c.podio[2]} folhas</span><button class="btn" data-go="desafios">Lançar minha corrida</button></div></section>`}
   // Desafio ativo
   const d=S.desafios.filter(x=>x.ativo).sort((a,b)=>(b.criado||0)-(a.criado||0))[0];
   if(d){const tot=sumKm(d.id),meta=Number(d.meta)||0,pct=meta?Math.min(100,tot/meta*100):0;
@@ -958,7 +968,12 @@ function vDesafios(){
 function desafioCard(d,ativo){
   const tot=sumKm(d.id),meta=Number(d.meta)||0,pct=meta?Math.min(100,tot/meta*100):0;
   const by={};for(const l of aprovados(d.id)){by[l.uid]=(by[l.uid]||{uid:l.uid,km:0,l});by[l.uid].km+=Number(l.km)||0}
-  const rk=Object.values(by).sort((a,b)=>b.km-a.km);
+  let rk=Object.values(by).sort((a,b)=>b.km-a.km);
+  // desafio da semana: ranking separado feminino x masculino
+  const sep=!!d.semanal;let tabs='';
+  if(sep){const semCat=rk.filter(r=>!sexoDe(r.uid)).length;const cat=S.rkSx||sexoDe(S.uid)||'F';
+    tabs=`<div class="rktabs">${[...SEXOS,...(semCat?[['?','Sem categoria']]:[])].map(([k,t])=>`<button type="button" data-action="rk-sx" data-s="${k}" aria-pressed="${cat===k}">${t}</button>`).join('')}</div>`;
+    rk=rk.filter(r=>(sexoDe(r.uid)||'?')===cat)}
   const pos=rk.findIndex(r=>r.uid===S.uid);
   const li=(r,i)=>`<li class="${i===0?'top1':''} ${r.uid===S.uid?'me':''}" data-action="ver" data-uid="${esc(r.uid)}"><span class="pos">${i+1}</span>${avatar(r.uid,30)}<span class="nm">${esc(nomeL(r.l))}${r.uid===S.uid?' (você)':''}</span><span class="num">${kmf(r.km)} km</span></li>`;
   const all=(S.rankKm||{})[d.id];let rh=rk.slice(0,all?999:10).map(li).join('');if(!all&&pos>=10)rh+=li(rk[pos],pos);
@@ -980,7 +995,7 @@ function desafioCard(d,ativo){
   ${S.uid?`<div class="row" style="justify-content:space-between;align-items:baseline"><span class="bignum">${kmf(tot)} km</span>${meta?`<span class="muted small num">${Math.round(pct)}% de ${kmf(meta)} km</span>`:''}</div>
   ${meta?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}`:(meta?`<p class="muted small" style="margin:0">Meta da galera: ${kmf(meta)} km</p>`:'')}
   ${form}${mine}
-  ${S.uid?`<div><div class="sec-head"><p class="eyebrow" style="margin-bottom:4px">Ranking${rk.length?` · ${rk.length} ${rk.length===1?'pessoa':'pessoas'}`:''}</p>${rk.length>10?`<button class="linkbtn" data-action="rankkm" data-id="${esc(d.id)}">${all?'Ver menos':'Ver todos'}</button>`:''}</div>${rk.length?`<ol class="rank">${rh}</ol>${pos>=0?`<button class="btn story" style="margin-top:10px" data-action="sh-rank" data-id="${esc(d.id)}">${STORYI}Postar minha posição no story</button>`:''}`:`<p class="muted small" style="margin:0">Nenhuma corrida aprovada ainda. Que tal ser o primeiro?</p>`}</div>`:''}</article>`;
+  ${S.uid?`<div><div class="sec-head"><p class="eyebrow" style="margin-bottom:4px">Ranking${rk.length?` · ${rk.length} ${rk.length===1?'pessoa':'pessoas'}`:''}</p>${rk.length>10?`<button class="linkbtn" data-action="rankkm" data-id="${esc(d.id)}">${all?'Ver menos':'Ver todos'}</button>`:''}</div>${tabs}${sep&&S.rkSx==='?'?`<p class="muted small" style="margin:0 0 8px">Essas pessoas ainda não escolheram feminino ou masculino no perfil, então não concorrem ao pódio.</p>`:''}${rk.length?`<ol class="rank">${rh}</ol>${pos>=0?`<button class="btn story" style="margin-top:10px" data-action="sh-rank" data-id="${esc(d.id)}">${STORYI}Postar minha posição no story</button>`:''}`:`<p class="muted small" style="margin:0">${sep?'Ninguém dessa categoria pontuou ainda. Bora abrir o placar?':'Nenhuma corrida aprovada ainda. Que tal ser o primeiro?'}</p>`}</div>`:''}</article>`;
 }
 
 function pollCard(p){
@@ -1421,6 +1436,7 @@ function vPerfil(){
   <section class="section"><h2 class="sec">Editar perfil</h2><form class="card" data-form="perfil">
     ${photoField('pf-f','Sua foto',fotoDe(S.uid),true)}
     <label for="pf-n">Como a galera te chama<input type="text" id="pf-n" maxlength="28" required value="${esc(m.apelido||'')}"></label>
+    <div class="stack" style="gap:6px"><span class="small"><b>Categoria no desafio da semana</b></span>${sxPick('pf-sx',m.sexo)}</div>
     <div class="grid2"><label for="pf-b">Bairro ou cidade<input type="text" id="pf-b" maxlength="40" placeholder="Ex.: Santo Aleixo" value="${esc(m.bairro||'')}"></label>
     <label for="pf-o">Seu objetivo<select id="pf-o"><option value="">Escolha</option>${OBJETIVOS.map(o=>`<option ${m.objetivo===o?'selected':''}>${o}</option>`).join('')}</select></label></div>
     <div class="grid2"><label for="pf-p">Ritmo médio (min/km)<input type="text" id="pf-p" maxlength="5" inputmode="numeric" placeholder="Ex.: 5:30" value="${esc(m.pace||'')}"></label>
@@ -1521,13 +1537,21 @@ function vClube(){
 function onbHtml(){
   if(view==='privacidade')return '';
   if(!S.uid||!S.ready||!S.loaded.membros||S.onbDone)return '';
-  try{if(localStorage.getItem('pv-onb-'+S.uid)){S.onbDone=true;return ''}}catch(e){}
-  const needName=!me().apelido;const needPush=S.push==='default';
+  const needSexo=!sexoDe(S.uid);
+  let ja=false;try{ja=!!localStorage.getItem('pv-onb-'+S.uid)}catch(e){}
+  if(ja&&!needSexo){S.onbDone=true;return ''}
+  const needName=!me().apelido;const needPush=!ja&&S.push==='default';
   if(S.push==='checking')return '';
-  if(!needName&&!needPush){S.onbDone=true;return ''}
+  if(!needName&&!needPush&&!needSexo){S.onbDone=true;return ''}
+  if(ja)return `<div class="in"><img class="onb-logo" src="/icons/icon-192.png" alt="Passos Verdes"><div><p class="eyebrow">Novidade no desafio</p><h1 class="h-display" style="font-size:40px">Agora o ranking da semana é separado</h1></div>
+  <p class="lede">Mulheres disputam entre elas e homens entre eles, cada um com o seu pódio de folhas. Em qual você corre?</p>
+  ${sxPick('onb-sx','')}${needName?`<label for="onb-n">Como a galera te chama?<input type="text" id="onb-n" maxlength="28" value="${esc((S.myName||'').split(' ')[0]||'')}"></label>`:''}
+  <button class="btn primary" data-action="onb-go" style="min-height:52px;font-size:17px">Salvar</button>
+  <p class="small muted" style="margin:0;text-align:center">Dá pra trocar depois no seu perfil.</p></div>`;
   const first=(S.myName||'').split(' ')[0]||'';
   return `<div class="in"><img class="onb-logo" src="/icons/icon-192.png" alt="Passos Verdes"><div><p class="eyebrow">Boas-vindas</p><h1 class="h-display" style="font-size:44px">Bem-vindo(a) à Passos Verdes!</h1></div>
   ${needName?`<label for="onb-n">Como a galera te chama?<input type="text" id="onb-n" maxlength="28" value="${esc(first)}"></label>`:''}
+  ${needSexo?`<div class="stack" style="gap:6px"><span class="small"><b>No desafio da semana você corre no ranking</b></span>${sxPick('onb-sx','')}</div>`:''}
   ${needPush?`<p class="lede">A gente te avisa quando sair treino novo, corrida, desafio e novidade na loja. Na próxima tela, toque em <b>Permitir</b>.</p>`:''}
   <button class="btn primary" data-action="onb-go" style="min-height:52px;font-size:17px">Começar</button>
   <p class="small muted" style="margin:0;text-align:center">Ao continuar, você concorda com a <button class="linkbtn" data-action="onb-priv" style="font-size:inherit">política de privacidade</button>.</p></div>`;
@@ -1715,6 +1739,7 @@ function vAdmin(){
   :`<p class="muted small" style="margin:0">Nada para conferir agora.</p>`}</div></section>
 
 <!--T:folhas-->  ${adminFolhasHtml()}
+<!--T:folhas-->  ${adminSexoHtml()}
 <!--T:loja-->  <section class="section"><div class="sec-head"><h2 class="sec">Pedidos da loja</h2><span class="muted small num">${(n=>n+(n===1?' novo':' novos'))(S.pedidos.filter(p=>(p.status||'novo')==='novo').length)}</span></div><div class="card">
   ${peds.length?peds.map(p=>`<div class="pedido"><div><b class="small">${esc(p.qtd)}x ${esc(p.produto)}${p.tamanho?' · '+esc(p.tamanho):''}${p.cor?' · '+esc(p.cor):''}</b>
     <div class="muted small">${esc(p.nome||'Sem nome')} · ${brl(p.total)} · ${p.criado?new Date(p.criado).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):''}${p.whats?` · <span class="num">${esc(p.whats)}</span>`:''}${(p.status||'novo')==='novo'&&p.lembrete?' · lembrete enviado':''}</div>
@@ -2657,7 +2682,7 @@ async function conferir(id,ok){
   const l=S.lancamentos.find(x=>x.id===id);
   const tot={};if(ok&&l)for(const x of aprovados(l.desafio))tot[x.uid]=(tot[x.uid]||0)+(Number(x.km)||0);
   try{await S.db.doc('lancamentos/'+id).update({status:ok?'aprovado':'recusado',conferido:Date.now()});
-    if(ok&&l&&l.status!=='aprovado'){const antes=tot[l.uid]||0;avisarRanking('km',Object.entries(tot).map(([uid,v])=>({uid,v})),antes,antes+(Number(l.km)||0),true,{quem:l.uid,desafio:l.desafio})}
+    if(ok&&l&&l.status!=='aprovado'){const antes=tot[l.uid]||0;const mesmaCat=([uid])=>!String(l.desafio).startsWith('semana-')||sexoDe(uid)===sexoDe(l.uid);avisarRanking('km',Object.entries(tot).filter(mesmaCat).map(([uid,v])=>({uid,v})),antes,antes+(Number(l.km)||0),true,{quem:l.uid,desafio:l.desafio})}
     try{await S.db.doc('provas/'+id).delete()}catch(e){}
     let extra='';
     if(ok&&l){const c=cfgF();const q=Math.round((Number(l.km)||0)*c.folhasKm);
@@ -2749,10 +2774,11 @@ document.addEventListener('submit',e=>{
   }
   else if(k==='perfil'){
     const n=val('pf-n');if(!n){toast('Coloque como a galera te chama.');return}
+    const sxEl=document.querySelector('input[name="pf-sx"]:checked');const sx=sxEl?sxEl.value:'';if(!sx){toast('Escolha feminino ou masculino para o ranking da semana.');return}
     const pace=val('pf-p');if(pace&&!/^\d{1,2}:[0-5]\d$/.test(pace)){toast('Escreva o ritmo assim: 5:30');return}
     const an=val('pf-a');if(an&&!/^(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])$/.test(an)){toast('Escreva o aniversário assim: 15/03');return}
     const foto=S.pending['pf-f'];const ig=val('pf-i').replace(/^@?/,'');const st=val('pf-s');
-    saveMe(m=>{m.apelido=n;m.bairro=val('pf-b');m.objetivo=val('pf-o');m.pace=pace;m.aniversario=an;m.instagram=ig?'@'+ig:'';m.strava=/^https?:\/\//.test(st)?st:'';m.detalhesPrivados=!checked('pf-v');if(foto!==undefined)delete m.foto});
+    saveMe(m=>{m.apelido=n;m.sexo=sx;m.bairro=val('pf-b');m.objetivo=val('pf-o');m.pace=pace;m.aniversario=an;m.instagram=ig?'@'+ig:'';m.strava=/^https?:\/\//.test(st)?st:'';m.detalhesPrivados=!checked('pf-v');if(foto!==undefined)delete m.foto});
     if(foto!==undefined){S.avatares={...S.avatares,[S.uid]:foto};(foto?setDoc(doc(fs,'avatares',S.uid),{foto,atualizado:Date.now()}):deleteDoc(doc(fs,'avatares',S.uid))).catch(()=>toast('Não deu para salvar a foto. Tente de novo.'))}
     delete S.pending['pf-f'];toast('Perfil salvo.');
   }
@@ -2798,9 +2824,12 @@ document.addEventListener('click',async e=>{
   else if(a==='quiz')saveMe(m=>m.quiz[id]=Number(b.dataset.i));
   else if(a==='rmpic'){S.pending[id]='';render()}
   else if(a==='onb-go'){
-    const needPush=S.push==='default';if(needPush)pushOn();
+    const sxEl=document.querySelector('input[name="onb-sx"]:checked');const sx=sxEl?sxEl.value:'';
+    if(!sexoDe(S.uid)&&!sx){toast('Escolha feminino ou masculino.');return}
+    let ja=false;try{ja=!!localStorage.getItem('pv-onb-'+S.uid)}catch(err){}
+    const needPush=!ja&&S.push==='default';if(needPush)pushOn();
     const el=document.getElementById('onb-n');const n=(el&&el.value.trim())||((S.myName||'').split(' ')[0])||'';
-    if(!me().apelido&&n)saveMe(m=>{m.apelido=n});
+    if((!me().apelido&&n)||sx)saveMe(m=>{if(!m.apelido&&n)m.apelido=n;if(sx)m.sexo=sx});
     S.onbDone=true;try{localStorage.setItem('pv-onb-'+S.uid,'1')}catch(err){}render();
   }
   else if(a==='game')openGame();
@@ -2837,6 +2866,10 @@ document.addEventListener('click',async e=>{
   else if(a==='mped'){S.mpedAberto=!S.mpedAberto;render()}
   else if(a==='som-set'){lsSet('pv-som',b.dataset.v);render()}
   else if(a==='som-tg'){lsSet('pv-som',SOM.som?'0':'1');b.textContent=SOM.som?'🔊':'🔇';b.setAttribute('aria-label',SOM.som?'Desligar som':'Ligar som')}
+  else if(a==='rk-sx'){S.rkSx=b.dataset.s;render()}
+  else if(a==='adm-sx'){const uid=b.dataset.uid,sx=b.dataset.s;if(!S.admin||!uid||!S.membros[uid])return;const antes=S.membros[uid].sexo;
+    S.membros={...S.membros,[uid]:{...S.membros[uid],sexo:sx}};if(uid===S.uid&&S.me)S.me={...S.me,sexo:sx};render();
+    S.db.doc('membros/'+uid).update({sexo:sx}).catch(()=>{S.membros={...S.membros,[uid]:{...S.membros[uid],sexo:antes}};render();toast('Não deu para salvar. Confere se as regras novas do Firestore já foram publicadas.')})}
   else if(a==='rankkm'){S.rankKm=S.rankKm||{};S.rankKm[b.dataset.id]=!S.rankKm[b.dataset.id];render()}
   else if(a==='push-later'){try{localStorage.setItem('pv-push-hide',String(Date.now()+3*864e5))}catch(e){}render()}
   else if(a==='editnome'){S.editNome=true;render();document.getElementById('f-apelido')?.focus()}
@@ -3066,9 +3099,19 @@ async function shGo(){
 }
 function shSave(){if(!SH.url)return;const a=document.createElement('a');a.href=SH.url;a.download=SH.file?SH.file.name:'passos-verdes.png';document.body.appendChild(a);a.click();a.remove();toast('Imagem salva. Agora é só postar no story.')}
 function shClose(){const el=$('#shsheet');el.hidden=true;el.innerHTML=''}
+function adminSexoHtml(){
+  const ms=Object.entries(S.membros).filter(([,m])=>m&&(m.apelido||m.nome)).sort((a,b)=>String(a[1].apelido||a[1].nome).localeCompare(String(b[1].apelido||b[1].nome),'pt-BR'));
+  const sem=ms.filter(([id])=>!sexoDe(id)),com=ms.filter(([id])=>sexoDe(id));
+  const row=([id,m])=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="row" style="flex-wrap:nowrap;gap:8px;min-width:0">${avatar(id,28)}<span class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.apelido||m.nome)}</span></span><span class="rktabs" style="margin:0;flex:none;flex-wrap:nowrap">${SEXOS.map(([k,t])=>`<button type="button" data-action="adm-sx" data-uid="${esc(id)}" data-s="${k}" aria-pressed="${sexoDe(id)===k}" aria-label="${t}">${k==='F'?'Fem':'Masc'}</button>`).join('')}</span></div>`;
+  return `<section class="section"><div class="sec-head"><h2 class="sec">Categoria no ranking da semana</h2><span class="muted small num">${sem.length} sem categoria</span></div><div class="card">
+  <p class="small muted" style="margin:0">O desafio da semana tem ranking e pódio separados. Quem ainda não escolheu aparece aqui primeiro, e o app também pergunta na próxima vez que a pessoa abrir.</p>
+  ${sem.length?`<div>${sem.map(row).join('')}</div>`:`<p class="small" style="margin:0">Todo mundo já tem categoria. 🎉</p>`}
+  ${com.length?`<details><summary>Já definidos (${com.length})</summary><div>${com.map(row).join('')}</div></details>`:''}</div></section>`;
+}
 function rankDe(did){
   const by={};for(const l of aprovados(did)){by[l.uid]=(by[l.uid]||0)+(Number(l.km)||0)}
-  const rk=Object.entries(by).sort((a,b)=>b[1]-a[1]);const i=rk.findIndex(r=>r[0]===S.uid);return i<0?null:{pos:i+1,km:rk[i][1]};
+  let rk=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  if(String(did).startsWith('semana-')){const sx=sexoDe(S.uid);rk=rk.filter(r=>sexoDe(r[0])===sx)}const i=rk.findIndex(r=>r[0]===S.uid);return i<0?null:{pos:i+1,km:rk[i][1]};
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;
@@ -3190,7 +3233,7 @@ function kmSemana(uid,did){return S.lancamentos.filter(l=>l.desafio===did&&l.uid
 function semanalExtra(d){
   const c=cfgF();const meta=c.metaSemanal;const km=S.uid?kmSemana(S.uid,d.id):0;const pct=meta?Math.min(100,km/meta*100):0;const ok=meta&&km>=meta;
   return `<div class="semx">${S.uid&&meta?`<div class="row" style="justify-content:space-between;align-items:baseline"><span class="small"><b>Sua meta:</b> <span class="num">${kmf(km)} de ${kmf(meta)} km</span></span><span class="small ${ok?'okf':'muted'}">${ok?`Meta batida! +${c.folhasMeta} 🍃`:`+${c.folhasMeta} 🍃 ao bater`}</span></div><div class="bar"><i style="width:${pct}%"></i></div>`:''}
-  <div class="premiosemana"><span>🥇 ${c.podio[0]}</span><span>🥈 ${c.podio[1]}</span><span>🥉 ${c.podio[2]}</span><span>${c.folhasKm?`1 km = ${c.folhasKm} 🍃`:''}</span></div></div>`;
+  <p class="small muted" style="margin:6px 0 2px">Pódio separado: mulheres disputam entre elas e homens entre eles, cada um com o seu prêmio.</p><div class="premiosemana"><span>🥇 ${c.podio[0]}</span><span>🥈 ${c.podio[1]}</span><span>🥉 ${c.podio[2]}</span><span>${c.folhasKm?`1 km = ${c.folhasKm} 🍃`:''}</span></div></div>`;
 }
 /* tela de folhas */
 function vFolhas(){
